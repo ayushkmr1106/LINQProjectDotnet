@@ -16,51 +16,47 @@ namespace LINQProgram
 
             List<Student> students = new()
             {
-                new Student() {Id = 1, Name = "A", CategoryId = 1 },
-                new Student() {Id = 2, Name = "B", CategoryId = 1 },
-                new Student() {Id = 3, Name = "C", CategoryId = 2 },
-                new Student() {Id = 4, Name = "D", CategoryId = 2 },
-                new Student() {Id = 5, Name = "E", CategoryId = 3 }
+                new Student() {Id = 1, Name = "A", AddressId = 1 },
+                new Student() {Id = 2, Name = "B", AddressId = 2 },
+                new Student() {Id = 3, Name = "C" },
+                new Student() {Id = 4, Name = "D", AddressId = 3 },
+                new Student() {Id = 5, Name = "E", AddressId = 5 }
             };
 
-            List<Category> categories = new()
+            List<Address> address = new()
             {
-                new Category() { Id = 1, Name = "Monitor" },
-                new Category() { Id = 2, Name = "Discipline" },
-                new Category() { Id = 3, Name = "Nothing" },
+                new Address() { Id = 1, AddressLine = "A address" },
+                new Address() { Id = 2, AddressLine = "B address" },
+                new Address() { Id = 3, AddressLine = "D address" },
             };
 
-            // Group Join
-            // Group join is applied on 2 or more data sources based on a key which links both the data sources and produce result in form of groups.
-            // In Simple words - Group join is used to group the result based on a common key.
+            // Left Join
+            // In this join all data from first data source is returned, regardless of whether it has any related data in second data source.
+            // If for few (or all) records data is not available in second data source then null value is returned for second data source.
 
-            var ms = categories.GroupJoin(students, cat => cat.Id, std => std.CategoryId, (cat, std) => new { cat, std });
+            var qs = (from std in students
+                     join add in address 
+                     on std.AddressId equals add.Id into stdAddress
+                     from studentAddress in stdAddress.DefaultIfEmpty()
+                     select new
+                     {
+                         std, studentAddress
+                     }).ToList();
 
-            var qs = from cat in categories
-                     join std in students
-                     on cat.Id equals std.CategoryId into stdGroups
-                     select new { cat, stdGroups };
+            var qs1 = (from std in students
+                      join add in address
+                      on std.AddressId equals add.Id into stdAddress
+                      from studentAddress in stdAddress.DefaultIfEmpty()
+                      select new
+                      {
+                          StudentName = std.Name,
+                          StudentAddress = studentAddress != null ? studentAddress.AddressLine : "No Address"
+                      }).ToList();
 
-            Console.WriteLine("-------Method Syntax-------");
-            foreach (var item in ms)
-            {
-                Console.WriteLine(item.cat.Name + "-->");
+            var ms = students.GroupJoin(address, std => std.AddressId, add => add.Id,
+                (std, add) => new {std, add})
+                .SelectMany(x => x.add.DefaultIfEmpty(), (studentData, addressData) => new { studentData.std, addressData}).ToList();
 
-                foreach (var c in item.std)
-                {
-                    Console.WriteLine(c.Name);
-                }
-            }
-            Console.WriteLine("-------Query Syntax-------");
-            foreach (var item in qs)
-            {
-                Console.WriteLine(item.cat.Name + "-->");
-
-                foreach (var c in item.stdGroups)
-                {
-                    Console.WriteLine(c.Name);
-                }
-            }
 
             Console.ReadLine();
         }
